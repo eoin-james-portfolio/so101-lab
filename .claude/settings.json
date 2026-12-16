@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run ty:*)",
+      "Bash(ls /dev/cu.usbmodem*)"
+    ],
+    "ask": [
+      "Bash(uv run so101-calibrate:*)",
+      "Bash(uv run so101-setup-motors:*)",
+      "Bash(uv run so101-teleop:*)",
+      "Bash(uv run so101-record:*)",
+      "Bash(uv run so101-eval:*)",
+      "Bash(uv run so101-align --watch:*)",
+      "Bash(so101-calibrate:*)",
+      "Bash(so101-setup-motors:*)",
+      "Bash(so101-teleop:*)",
+      "Bash(so101-record:*)",
+      "Bash(so101-eval:*)",
+      "Bash(so101-align --watch:*)",
+      "Bash(uv run lerobot-*)",
+      "Bash(lerobot-*)"
+    ]
+  },
+  "enabledPlugins": {}
+}
