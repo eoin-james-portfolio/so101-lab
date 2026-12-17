@@ -16,6 +16,8 @@ from pathlib import Path
 NAME_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 PLACEHOLDER_DESCRIPTION = "<one line: what this project does with the arm>"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Import names a project package must not take: it would shadow them.
+RESERVED = {"so101", "lerobot", "torch", "torchvision", "numpy", "scripts", "tests"}
 
 
 class ScaffoldError(Exception):
@@ -29,6 +31,8 @@ def check_name(root: Path, name: str) -> None:
         )
     if name == "_template":
         raise ScaffoldError("'_template' is the template itself, pick another name")
+    if name.replace("-", "_") in RESERVED:
+        raise ScaffoldError(f"{name!r} would shadow an existing package, pick another")
     if (root / "projects" / name).exists():
         raise ScaffoldError(f"projects/{name} already exists")
 
@@ -56,9 +60,7 @@ def copy_template(root: Path, name: str, description: str) -> Path:
     return target
 
 
-def add_coverage_source(root: Path, name: str) -> None:
-    path = root / "pyproject.toml"
-    text = path.read_text()
+def with_coverage_source(text: str, name: str) -> str:
     match = re.search(
         r"(\[tool\.coverage\.run\].*?\nsource = \[\n)(.*?)(\n\])", text, re.S
     )
@@ -67,17 +69,16 @@ def add_coverage_source(root: Path, name: str) -> None:
     line = f'    "projects/{name}/src",'
     body = match.group(2)
     new_body = body if line in body.splitlines() else f"{body}\n{line}"
-    path.write_text(text[: match.start(2)] + new_body + text[match.end(2) :])
+    return text[: match.start(2)] + new_body + text[match.end(2) :]
 
 
-def add_table_row(root: Path, name: str, description: str) -> None:
-    path = root / "projects" / "README.md"
-    lines = path.read_text().splitlines()
+def with_table_row(text: str, name: str, description: str) -> str:
+    lines = text.splitlines()
     rows = [i for i, line in enumerate(lines) if line.startswith("| [")]
     if not rows:
         raise ScaffoldError("no project table in projects/README.md")
     lines.insert(rows[-1] + 1, f"| [{name}]({name}/) | {description} | Started |")
-    path.write_text("\n".join(lines) + "\n")
+    return "\n".join(lines) + "\n"
 
 
 def create_project(root: Path, name: str, description: str) -> Path:
@@ -88,11 +89,19 @@ def create_project(root: Path, name: str, description: str) -> Path:
         or "\n" in description
         or '"' in description
         or "|" in description
+        or "\\" in description
     ):
-        raise ScaffoldError("description must be one line with no double quotes or '|'")
+        raise ScaffoldError(
+            "description must be one line with no double quotes, '|' or backslashes"
+        )
+    # Work out both edits before copying, so a failure leaves nothing behind.
+    pyproject = root / "pyproject.toml"
+    readme = root / "projects" / "README.md"
+    new_pyproject = with_coverage_source(pyproject.read_text(), name)
+    new_readme = with_table_row(readme.read_text(), name, description)
     target = copy_template(root, name, description)
-    add_coverage_source(root, name)
-    add_table_row(root, name, description)
+    pyproject.write_text(new_pyproject)
+    readme.write_text(new_readme)
     return target
 
 

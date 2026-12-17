@@ -85,3 +85,29 @@ def test_existing_folder(root: Path, capsys: pytest.CaptureFixture[str]):
 def test_template_name(root: Path, capsys: pytest.CaptureFixture[str]):
     assert new_project.main(["--root", str(root), "_template", "x"]) == 1
     assert "_template" in capsys.readouterr().err
+
+
+def test_backslash_in_description_is_refused(root: Path):
+    code = new_project.main(["--root", str(root), "grip-test", r"Uses C:\data"])
+    assert code == 1
+    assert not (root / "projects" / "grip-test").exists()
+
+
+@pytest.mark.parametrize("name", ["so101", "lerobot", "torch", "hw-setup"])
+def test_name_that_clashes_with_a_package_is_refused(root: Path, name: str):
+    (root / "projects" / "hw-setup").mkdir(exist_ok=True)
+    code = new_project.main(["--root", str(root), name, "Clash."])
+    assert code == 1
+    assert not (root / "projects" / name / "pyproject.toml").exists()
+
+
+def test_failure_after_copy_leaves_nothing_behind(root: Path):
+    pyproject = root / "pyproject.toml"
+    pyproject.write_text(pyproject.read_text().replace("[tool.coverage.run]", ""))
+    before = (root / "projects/README.md").read_text()
+    code = new_project.main(["--root", str(root), "pick-cube", "Pick up a cube."])
+    assert code == 1
+    assert not (root / "projects" / "pick-cube").exists()
+    assert (root / "projects/README.md").read_text() == before
+    code = new_project.main(["--root", str(root), "pick-cube", "Pick up a cube."])
+    assert code == 1  # still refused for the same reason, not "already exists"

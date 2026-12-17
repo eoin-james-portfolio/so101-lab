@@ -21,7 +21,7 @@ Goal: an ML learning loop. The arm runs a trained ACT policy, failures are logge
 - Tests first for anything under `src/`.
 - Code needed by one project stays there; move it to `shared/so101/` only when a second project needs it.
 - Hardware files go under `hardware/`, never in `src/`. Outputs, recordings and datasets never go in the repo.
-- Commands that move the arm ask first (see `.claude/settings.json`).
+- Commands that move the arm or spend money ask first (patterns in `.claude/settings.json`; a new arm-moving command needs adding there).
 - More file-placement and dependency rules: `docs/working-rules.md`.
 
 ## Done means
