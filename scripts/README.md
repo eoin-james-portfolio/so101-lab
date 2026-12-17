@@ -12,5 +12,9 @@ the first project that needs them.
 | `calibrate` | `lerobot-calibrate` | Calibrates one arm and copies the result to `hardware/calibration/<role>/<arm_id>.json`. |
 | `teleop` | `lerobot-teleoperate` | Drives the follower from the leader, optionally with cameras. |
 
-Scripts hold no logic of their own. Anything reusable goes in
+`new-project.py` is the one repo script with its own logic: it creates
+`projects/<name>/` from the template (`uv run python scripts/new-project.py
+<name> "<description>"`), tested in `scripts/tests/`.
+
+The wrapper scripts hold no logic of their own. Anything reusable goes in
 `shared/so101/`, with tests.

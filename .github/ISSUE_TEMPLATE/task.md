@@ -22,7 +22,7 @@ about: A unit of work an agent can pick up with no prior context
 
 ## Notes
 
-<!-- Add the issue to board 12, "SO-101 lab" (graylayer-labs Projects). -->
+<!-- Add this issue to the repo's board. -->
 
 - Size: S | M | L
 - Depends on: #...

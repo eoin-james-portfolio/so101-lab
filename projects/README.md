@@ -14,15 +14,16 @@ projects/<name>/
 
 ## Adding a project
 
-1. Copy the template: `cp -R projects/_template projects/<name>`.
-2. Rename the package: in `pyproject.toml` set `name = "<name>"` and
-   `packages = ["src/<name_underscored>"]`, then
-   `mv src/my_project src/<name_underscored>` and fix the import in
-   `tests/test_smoke.py`.
-3. Fill in the README: Goal and Expected results before writing code.
-4. `uv sync --dev --all-packages`, then `uv run pytest` and commit, including
-   the updated `uv.lock`.
-5. Add the project to the table below and an entry to `docs/progress.md`.
+```bash
+uv run python scripts/new-project.py <name> "<one-line description>"
+uv sync --dev --all-packages
+uv run pytest projects/<name>
+```
+
+The script copies `_template`, renames the package, adds the project to the
+coverage sources in the root `pyproject.toml` and to the table below. Fill in
+Goal and Expected results in the new README before writing code. Commit the
+updated `uv.lock`, and add an entry to `docs/progress.md`.
 
 Third-party dependencies (LeRobot, torch, and so on) go in the project's own
 `pyproject.toml`, added with `uv add --package <name> <dependency>`.
@@ -31,4 +32,5 @@ Third-party dependencies (LeRobot, torch, and so on) go in the project's own
 
 | Project | Goal | Status |
 |---|---|---|
-| [act-policy](act-policy/) | Train and run an ACT policy on the follower | `so101-train` done; smoke run next |
+| [act-policy](act-policy/) | Train and run an ACT policy on the follower | `so101-train` and `so101-eval` built; 1,000-step smoke run on the M4 next |
+| [hw-setup](hw-setup/) | LeRobot installed in the workspace and the arm tools run from it | In use |
