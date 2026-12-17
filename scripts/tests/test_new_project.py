@@ -111,3 +111,52 @@ def test_failure_after_copy_leaves_nothing_behind(root: Path):
     assert (root / "projects/README.md").read_text() == before
     code = new_project.main(["--root", str(root), "pick-cube", "Pick up a cube."])
     assert code == 1  # still refused for the same reason, not "already exists"
+
+
+@pytest.mark.parametrize("name", ["random", "logging", "datasets", "yaml"])
+def test_stdlib_or_installed_module_name_is_refused(root: Path, name: str):
+    code = new_project.main(["--root", str(root), name, "Clash."])
+    assert code == 1
+    assert not (root / "projects" / name).exists()
+
+
+def test_last_coverage_entry_without_comma_stays_valid_toml(root: Path):
+    import tomllib
+
+    pyproject = root / "pyproject.toml"
+    text = pyproject.read_text()
+    pyproject.write_text(
+        text.replace('"projects/act-policy/src",', '"projects/act-policy/src"')
+    )
+    assert new_project.main(["--root", str(root), "pick-cube", "Pick."]) == 0
+    sources = tomllib.loads(pyproject.read_text())["tool"]["coverage"]["run"]["source"]
+    assert sources[-2:] == ["projects/act-policy/src", "projects/pick-cube/src"]
+
+
+def test_failure_during_copy_leaves_nothing_behind(root: Path, monkeypatch):
+    before_pyproject = (root / "pyproject.toml").read_text()
+
+    def boom(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(new_project, "fill_in", boom)
+    assert new_project.main(["--root", str(root), "pick-cube", "Pick."]) == 1
+    assert not (root / "projects" / "pick-cube").exists()
+    assert {p.name for p in (root / "projects").iterdir()} == {"_template", "README.md"}
+    assert (root / "pyproject.toml").read_text() == before_pyproject
+
+
+def test_failure_writing_readme_restores_pyproject(root: Path, monkeypatch):
+    before = (root / "pyproject.toml").read_text()
+    readme = root / "projects" / "README.md"
+    real_write = Path.write_text
+
+    def write_text(self, *args, **kwargs):
+        if self == readme:
+            raise OSError("read-only")
+        return real_write(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", write_text)
+    assert new_project.main(["--root", str(root), "pick-cube", "Pick."]) == 1
+    assert (root / "pyproject.toml").read_text() == before
+    assert not (root / "projects" / "pick-cube").exists()

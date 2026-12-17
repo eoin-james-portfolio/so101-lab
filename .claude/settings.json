@@ -23,7 +23,8 @@
       "Bash(aws *create-training-job*)",
       "Bash(aws *run-instances*)",
       "Bash(aws *submit-job*)",
-      "Bash(aws *--profile portfolio-admin*)"
+      "Bash(*portfolio-admin*)",
+      "Bash(*sagemaker*)"
     ]
   },
   "enabledPlugins": {}

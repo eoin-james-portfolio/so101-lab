@@ -4,20 +4,24 @@ Usage: uv run python scripts/new-project.py <name> "<one-line description>"
 
 It copies the template, renames my-project / my_project, sets the description,
 adds the project's src to the coverage sources in the root pyproject.toml and
-adds a row to the table in projects/README.md. It does not run uv.
+adds a row to the table in projects/README.md. It does not run uv. On any
+failure it leaves the repo as it was.
 """
 
 import argparse
+import importlib.util
 import re
 import shutil
 import sys
+import tomllib
 from pathlib import Path
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 PLACEHOLDER_DESCRIPTION = "<one line: what this project does with the arm>"
 REPO_ROOT = Path(__file__).resolve().parent.parent
-# Import names a project package must not take: it would shadow them.
-RESERVED = {"so101", "lerobot", "torch", "torchvision", "numpy", "scripts", "tests"}
+# Import names a project package must not take, on top of the stdlib and
+# anything installed: it would shadow them.
+RESERVED = {"so101", "scripts", "tests", "test"}
 
 
 class ScaffoldError(Exception):
@@ -31,45 +35,68 @@ def check_name(root: Path, name: str) -> None:
         )
     if name == "_template":
         raise ScaffoldError("'_template' is the template itself, pick another name")
-    if name.replace("-", "_") in RESERVED:
-        raise ScaffoldError(f"{name!r} would shadow an existing package, pick another")
+    module = name.replace("-", "_")
+    if (
+        module in RESERVED
+        or module in sys.stdlib_module_names
+        or importlib.util.find_spec(module) is not None
+    ):
+        raise ScaffoldError(f"{name!r} would shadow an existing module, pick another")
     if (root / "projects" / name).exists():
         raise ScaffoldError(f"projects/{name} already exists")
 
 
-def copy_template(root: Path, name: str, description: str) -> Path:
-    template = root / "projects" / "_template"
-    target = root / "projects" / name
-    if not template.is_dir():
-        raise ScaffoldError("projects/_template is missing")
-    shutil.copytree(template, target)
-    old_pkg = target / "src" / "my_project"
+def check_description(description: str) -> str:
+    description = description.strip()
+    if not description or any(c in description for c in '\n"|\\'):
+        raise ScaffoldError(
+            "description must be one line with no double quotes, '|' or backslashes"
+        )
+    return description
+
+
+def fill_in(folder: Path, name: str, description: str) -> None:
+    """Rename the template's placeholders inside a copied folder."""
+    module = name.replace("-", "_")
+    old_pkg = folder / "src" / "my_project"
     if old_pkg.is_dir():
-        old_pkg.rename(target / "src" / name.replace("-", "_"))
-    for path in target.rglob("*"):
+        old_pkg.rename(folder / "src" / module)
+    for path in folder.rglob("*"):
         if not path.is_file():
             continue
         try:
             text = path.read_text()
         except UnicodeDecodeError:
             continue  # binary file, leave as is
-        text = text.replace("my-project", name)
-        text = text.replace("my_project", name.replace("-", "_"))
-        text = text.replace(PLACEHOLDER_DESCRIPTION, description)
-        path.write_text(text)
-    return target
+        text = text.replace("my-project", name).replace("my_project", module)
+        path.write_text(text.replace(PLACEHOLDER_DESCRIPTION, description))
 
 
 def with_coverage_source(text: str, name: str) -> str:
-    match = re.search(
-        r"(\[tool\.coverage\.run\].*?\nsource = \[\n)(.*?)(\n\])", text, re.S
-    )
-    if not match:
+    """Return the root pyproject text with the project's src in coverage."""
+    entry = f"projects/{name}/src"
+    try:
+        sources = tomllib.loads(text)["tool"]["coverage"]["run"]["source"]
+    except (tomllib.TOMLDecodeError, KeyError) as err:
+        raise ScaffoldError(
+            "no [tool.coverage.run] source list in pyproject.toml"
+        ) from err
+    if entry in sources:
+        return text
+    table = text.find("[tool.coverage.run]")
+    start = text.find("source = [", table)
+    end = text.find("]", start)
+    if table < 0 or start < 0 or end < 0:
         raise ScaffoldError("no [tool.coverage.run] source list in pyproject.toml")
-    line = f'    "projects/{name}/src",'
-    body = match.group(2)
-    new_body = body if line in body.splitlines() else f"{body}\n{line}"
-    return text[: match.start(2)] + new_body + text[match.end(2) :]
+    body = text[start + len("source = [") : end].rstrip()
+    if body and not body.endswith((",", "[")):
+        body += ","
+    new = f'{text[: start + len("source = [")]}{body}\n    "{entry}",\n{text[end:]}'
+    # Never write a file that does not parse to the list we meant.
+    new_sources = tomllib.loads(new)["tool"]["coverage"]["run"]["source"]
+    if new_sources != [*sources, entry]:
+        raise ScaffoldError("could not add the coverage source cleanly")
+    return new
 
 
 def with_table_row(text: str, name: str, description: str) -> str:
@@ -83,25 +110,37 @@ def with_table_row(text: str, name: str, description: str) -> str:
 
 def create_project(root: Path, name: str, description: str) -> Path:
     check_name(root, name)
-    description = description.strip()
-    if (
-        not description
-        or "\n" in description
-        or '"' in description
-        or "|" in description
-        or "\\" in description
-    ):
-        raise ScaffoldError(
-            "description must be one line with no double quotes, '|' or backslashes"
-        )
-    # Work out both edits before copying, so a failure leaves nothing behind.
+    description = check_description(description)
+    template = root / "projects" / "_template"
+    if not template.is_dir():
+        raise ScaffoldError("projects/_template is missing")
     pyproject = root / "pyproject.toml"
     readme = root / "projects" / "README.md"
-    new_pyproject = with_coverage_source(pyproject.read_text(), name)
-    new_readme = with_table_row(readme.read_text(), name, description)
-    target = copy_template(root, name, description)
-    pyproject.write_text(new_pyproject)
-    readme.write_text(new_readme)
+    old_pyproject = pyproject.read_text()
+    old_readme = readme.read_text()
+    new_pyproject = with_coverage_source(old_pyproject, name)
+    new_readme = with_table_row(old_readme, name, description)
+
+    # Build in a hidden folder and rename at the end, so a failure part way
+    # never leaves a half-made projects/<name>.
+    target = root / "projects" / name
+    staging = root / "projects" / f".{name}.partial"
+    written: list[tuple[Path, str]] = []
+    try:
+        shutil.copytree(template, staging)
+        fill_in(staging, name, description)
+        for path, old, new in (
+            (pyproject, old_pyproject, new_pyproject),
+            (readme, old_readme, new_readme),
+        ):
+            path.write_text(new)
+            written.append((path, old))
+        staging.rename(target)
+    except OSError as err:
+        shutil.rmtree(staging, ignore_errors=True)
+        for path, old in written:
+            path.write_text(old)
+        raise ScaffoldError(f"could not create projects/{name}: {err}") from err
     return target
 
 
