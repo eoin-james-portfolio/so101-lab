@@ -34,3 +34,4 @@ Third-party dependencies (LeRobot, torch, and so on) go in the project's own
 |---|---|---|
 | [act-policy](act-policy/) | Train and run an ACT policy on the follower | `so101-train` and `so101-eval` built; 1,000-step smoke run on the M4 next |
 | [hw-setup](hw-setup/) | LeRobot installed in the workspace and the arm tools run from it | In use |
+| [learning-loop](learning-loop/) | Log, triage and retrain an ACT policy on the follower, round by round | Started |

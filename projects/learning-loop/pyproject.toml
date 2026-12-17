@@ -1,0 +1,22 @@
+# Copy this folder to projects/<name>/, then replace learning-loop / learning_loop
+# with the new name (here, in src/ and in tests/).
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "learning-loop"
+version = "0.1.0"
+description = "Log, triage and retrain an ACT policy on the follower, round by round"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Eoin McAllister" }]
+dependencies = ["so101"]
+
+[tool.uv.sources]
+so101 = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/learning_loop"]
