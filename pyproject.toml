@@ -46,4 +46,5 @@ source = [
     "shared/so101/src",
     "projects/hw-setup/src",
     "projects/act-policy/src",
+    "projects/learning-loop/src",
 ]

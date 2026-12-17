@@ -2,6 +2,13 @@
 
 Newest first. One entry per merged task or chunk.
 
+## 2026-12-17 · The learning-loop project exists, with its expectations written first
+
+`projects/learning-loop` was created with `scripts/new-project.py`. Its
+README sets the goal (two or more rounds scored on the same 20 start
+positions) and the expectations before any run: v0 at 30-80% success, and a
+round counts only if it gains at least 3 of 20 trials.
+
 ## 2026-12-17 · New projects start with one command
 
 `scripts/new-project.py` copies the template, renames it, adds the project's
