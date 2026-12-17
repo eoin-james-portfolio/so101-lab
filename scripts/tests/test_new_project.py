@@ -125,12 +125,11 @@ def test_last_coverage_entry_without_comma_stays_valid_toml(root: Path):
 
     pyproject = root / "pyproject.toml"
     text = pyproject.read_text()
-    pyproject.write_text(
-        text.replace('"projects/act-policy/src",', '"projects/act-policy/src"')
-    )
+    last = tomllib.loads(text)["tool"]["coverage"]["run"]["source"][-1]
+    pyproject.write_text(text.replace(f'"{last}",', f'"{last}"'))
     assert new_project.main(["--root", str(root), "pick-cube", "Pick."]) == 0
     sources = tomllib.loads(pyproject.read_text())["tool"]["coverage"]["run"]["source"]
-    assert sources[-2:] == ["projects/act-policy/src", "projects/pick-cube/src"]
+    assert sources[-2:] == [last, "projects/pick-cube/src"]
 
 
 def test_failure_during_copy_leaves_nothing_behind(root: Path, monkeypatch):
