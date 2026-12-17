@@ -141,3 +141,13 @@ def test_manifest_invalid_exits_1(tmp_path, capsys):
 def test_no_command_errors():
     with pytest.raises(SystemExit):
         main([])
+
+
+def test_bad_trials_line_is_one_line_error(tmp_path, capsys):
+    path = tmp_path / "trials.jsonl"
+    path.write_text('{"a": \n')
+    assert main(["triage", str(path), "--manifests", str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("error: ")
+    assert "trials.jsonl:1" in err
+    assert err.count("\n") == 1

@@ -32,9 +32,16 @@ class Summary:
 def read_trials(paths: Iterable[Path]) -> list[dict[str, Any]]:
     rows = []
     for path in paths:
-        for line in path.read_text().splitlines():
-            if line.strip():
-                rows.append(json.loads(line))
+        for lineno, line in enumerate(path.read_text().splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as e:
+                raise ValueError(f"{path}:{lineno}: not valid JSON ({e})") from e
+            if not isinstance(row, dict):
+                raise ValueError(f"{path}:{lineno}: expected a JSON object")
+            rows.append(row)
     return rows
 
 

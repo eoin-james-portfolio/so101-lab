@@ -62,7 +62,7 @@ uv run so101-loop positions                      # the 20 start positions
 uv run so101-loop manifest new-dataset dataset_v1 --repo-id local/<name> \
     --episodes 50 --added "baseline demos"
 uv run so101-loop manifest new-model model_v1 --dataset dataset_v1 \
-    --run <training run folder> --checkpoint last --steps 20000
+    --run <training run folder> --checkpoint 020000 --steps 20000
 uv run so101-loop triage outputs/eval/<run>/<checkpoint>/trials.jsonl \
     --markdown outputs/loop/round1.md            # results + failure tables
 ```

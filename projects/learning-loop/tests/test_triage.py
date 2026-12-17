@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from act_policy.trials import STAGES
 from learning_loop import triage
 from learning_loop.positions import load_positions, valid_ids
@@ -132,3 +134,17 @@ def test_unknown_failure_stage_is_noted_not_lost():
     text = triage.markdown(summaries)
     assert summaries[0].failures_by_stage == {"2": 1, "grasp": 1}
     assert "1 failed trial(s) with a stage that is not one of" in text
+
+
+def test_read_trials_truncated_line_has_location(tmp_path):
+    path = tmp_path / "trials.jsonl"
+    path.write_text('{"a": 1}\n{"a": \n')
+    with pytest.raises(ValueError, match=r"trials.jsonl:2"):
+        triage.read_trials([path])
+
+
+def test_read_trials_non_object_line_has_location(tmp_path):
+    path = tmp_path / "trials.jsonl"
+    path.write_text('{"a": 1}\n[1]\n')
+    with pytest.raises(ValueError, match=r"trials.jsonl:2.*object"):
+        triage.read_trials([path])

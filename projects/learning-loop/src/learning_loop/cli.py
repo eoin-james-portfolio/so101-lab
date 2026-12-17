@@ -96,7 +96,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _triage(args)
         return _manifest(args)
     except (ValueError, OSError) as e:
-        print(f"so101-loop: {e}", file=sys.stderr)
+        print(f"error: {e}", file=sys.stderr)
         return 1
 
 

@@ -14,6 +14,8 @@ MANIFEST_DIR = Path("outputs") / "loop" / "manifests"
 _WORKSPACE = Path(__file__).resolve().parents[4]
 _DATASET = re.compile(r"dataset_v\d+")
 _MODEL = re.compile(r"model_v\d+")
+# Same characters triage keeps in run names (act_policy.policy_check.run_name).
+_SAFE = re.compile(r"[A-Za-z0-9_.\-]+")
 
 
 @dataclass(frozen=True)
@@ -69,6 +71,16 @@ def validate(m: DatasetVersion | ModelVersion) -> None:
             raise ValueError(f"dataset must look like dataset_v1: {m.dataset!r}")
         if not m.run or not m.checkpoint:
             raise ValueError("a model needs a run folder and a checkpoint")
+        for name, value in (("run", m.run), ("checkpoint", m.checkpoint)):
+            if not _SAFE.fullmatch(value):
+                raise ValueError(
+                    f"{name} {value!r} may only use letters, digits, _, . and -"
+                )
+        if m.checkpoint == "last":
+            raise ValueError(
+                "checkpoint 'last' moves when training resumes; record the "
+                "numbered step checkpoint instead, e.g. 020000"
+            )
         if m.steps < 1:
             raise ValueError("steps must be at least 1")
         _check_parent(m.parent, _MODEL, m.version)
@@ -89,13 +101,28 @@ def write_manifest(
 
 
 def _read(path: Path, kind: str, cls: type[Any]) -> Any:
-    data = json.loads(path.read_text())
+    try:
+        data = json.loads(path.read_text())
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path}: not valid JSON ({e})") from e
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a JSON object")
     if data.get("kind") != kind:
         raise ValueError(f"{path}: not a {kind} manifest")
     names = {f.name for f in fields(cls)}
     missing = names - data.keys()
     if missing:
         raise ValueError(f"{path}: missing {sorted(missing)}")
+    for f in fields(cls):
+        value = data[f.name]
+        if f.name in ("episodes", "steps"):
+            ok = isinstance(value, int) and not isinstance(value, bool)
+        elif f.name in ("parent", "root"):
+            ok = value is None or isinstance(value, str)
+        else:
+            ok = isinstance(value, str)
+        if not ok:
+            raise ValueError(f"{path}: wrong type for {f.name!r}: {value!r}")
     m = cls(**{k: data[k] for k in names})
     validate(m)
     return m
@@ -112,8 +139,14 @@ def read_model(path: Path) -> ModelVersion:
 def model_names(folder: Path | None = None) -> dict[str, str]:
     """``<run>/<checkpoint>`` -> model version, for triage to name its rows."""
     folder = default_dir() if folder is None else folder
-    names = {}
+    names: dict[str, str] = {}
     for path in sorted(folder.glob("model_v*.json")):
         m = read_model(path)
-        names[f"{m.run}/{m.checkpoint}"] = m.version
+        key = f"{m.run}/{m.checkpoint}"
+        if key in names:
+            raise ValueError(
+                f"{names[key]} and {m.version} both record {key}; "
+                "each model needs its own run/checkpoint"
+            )
+        names[key] = m.version
     return names

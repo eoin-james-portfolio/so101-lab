@@ -121,14 +121,53 @@ def test_model_names(tmp_path):
     write_manifest(model(), tmp_path)
     write_manifest(dataset(), tmp_path)
     write_manifest(
-        model(version="model_v2", run="act_v2", checkpoint="last", parent="model_v1"),
+        model(version="model_v2", run="act_v2", checkpoint="030000", parent="model_v1"),
         tmp_path,
     )
     assert model_names(tmp_path) == {
         "act_v1/020000": "model_v1",
-        "act_v2/last": "model_v2",
+        "act_v2/030000": "model_v2",
     }
 
 
 def test_model_names_missing_folder(tmp_path):
     assert model_names(tmp_path / "none") == {}
+
+
+def test_same_key_collision_names_both_versions(tmp_path):
+    write_manifest(BASE_MODEL, tmp_path)
+    write_manifest(replace(BASE_MODEL, version="model_v10"), tmp_path)
+    with pytest.raises(ValueError, match=r"model_v1.*model_v10.*act_v1/020000"):
+        model_names(tmp_path)
+
+
+def test_checkpoint_last_rejected(tmp_path):
+    with pytest.raises(ValueError, match="020000"):
+        write_manifest(replace(BASE_MODEL, checkpoint="last"), tmp_path)
+
+
+@pytest.mark.parametrize("field", ["run", "checkpoint"])
+@pytest.mark.parametrize("bad", ["a b", "a/b", "é"])
+def test_unsafe_characters_rejected(tmp_path, field, bad):
+    with pytest.raises(ValueError, match=field):
+        write_manifest(replace(BASE_MODEL, **{field: bad}), tmp_path)
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["[1, 2]", '"text"', "not json"],
+)
+def test_read_rejects_non_object(tmp_path, content):
+    path = tmp_path / "model_v1.json"
+    path.write_text(content)
+    with pytest.raises(ValueError, match="model_v1.json"):
+        read_model(path)
+
+
+def test_read_rejects_wrong_field_type(tmp_path):
+    path = write_manifest(BASE_MODEL, tmp_path)
+    data = json.loads(path.read_text())
+    data["steps"] = "20000"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=r"model_v1.json.*steps"):
+        read_model(path)
