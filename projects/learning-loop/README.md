@@ -42,8 +42,10 @@ Written before the first run.
 
 ## Status (2026-12-17)
 
-- Done: project created.
-- Doing: the 20 fixed positions and the dataset/model manifest.
+- Done: project created; the 20 fixed positions (`configs/positions.yaml`,
+  numbers are a first guess until marked on the table); dataset and model
+  version manifests; triage report and results table; the `so101-loop` CLI.
+- Doing: nothing yet.
 - Next: record the baseline demos, train v0, first eval.
 
 ## Layout
@@ -52,6 +54,24 @@ Written before the first run.
 - `tests/`: tests for it.
 - `configs/`: run configs for this project. Machine settings (ports, cameras)
   stay in the root `configs/`.
+
+## Use
+
+```bash
+uv run so101-loop positions                      # the 20 start positions
+uv run so101-loop manifest new-dataset dataset_v1 --repo-id local/<name> \
+    --episodes 50 --added "baseline demos"
+uv run so101-loop manifest new-model model_v1 --dataset dataset_v1 \
+    --run <training run folder> --checkpoint 020000 --steps 20000
+uv run so101-loop triage outputs/eval/<run>/<checkpoint>/trials.jsonl \
+    --markdown outputs/loop/round1.md            # results + failure tables
+```
+
+Manifests are JSON in `outputs/loop/manifests/` (`--dir` to change), one per
+version; a version is never overwritten. `triage` names each row by the model
+version whose manifest has the same run and checkpoint, else `<run>/<checkpoint>`.
+Interrupted trials are skipped; a start position outside 1..20 is counted and
+reported, not dropped.
 
 ## Run
 

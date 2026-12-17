@@ -2,6 +2,16 @@
 
 Newest first. One entry per merged task or chunk.
 
+## 2026-12-17 · The loop has its positions, manifests and triage
+
+`projects/learning-loop` now has the 20 fixed start positions
+(`configs/positions.yaml`, a 4 x 5 grid; the numbers are a first guess until
+marked on the table), a JSON manifest per dataset and model version, and
+`so101-loop triage`, which turns `trials.jsonl` files into a results table and
+failure breakdowns by stage and start position, one row per model version.
+Interrupted trials are skipped; start positions outside 1..20 are counted and
+reported.
+
 ## 2026-12-17 · The learning-loop project exists, with its expectations written first
 
 `projects/learning-loop` was created with `scripts/new-project.py`. Its

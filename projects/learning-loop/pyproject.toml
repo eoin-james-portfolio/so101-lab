@@ -13,10 +13,14 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Eoin McAllister" }]
-dependencies = ["so101"]
+dependencies = ["so101", "act-policy", "pyyaml"]
+
+[project.scripts]
+so101-loop = "learning_loop.cli:cli"
 
 [tool.uv.sources]
 so101 = { workspace = true }
+act-policy = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/learning_loop"]

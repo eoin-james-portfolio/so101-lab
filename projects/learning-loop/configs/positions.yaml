@@ -1,0 +1,26 @@
+# The 20 fixed start positions for the block: a 4 x 5 grid, in cm from a
+# marked origin on the table (x forward from the arm base, y sideways,
+# positive to the left). The owner marks these on the table and may adjust
+# the numbers; keep exactly 20 ids, 1..20, and the same positions for every
+# round so scores stay comparable.
+positions:
+  - {id: 1, x_cm: 15, y_cm: -12}
+  - {id: 2, x_cm: 15, y_cm: -6}
+  - {id: 3, x_cm: 15, y_cm: 0}
+  - {id: 4, x_cm: 15, y_cm: 6}
+  - {id: 5, x_cm: 15, y_cm: 12}
+  - {id: 6, x_cm: 20, y_cm: -12}
+  - {id: 7, x_cm: 20, y_cm: -6}
+  - {id: 8, x_cm: 20, y_cm: 0}
+  - {id: 9, x_cm: 20, y_cm: 6}
+  - {id: 10, x_cm: 20, y_cm: 12}
+  - {id: 11, x_cm: 25, y_cm: -12}
+  - {id: 12, x_cm: 25, y_cm: -6}
+  - {id: 13, x_cm: 25, y_cm: 0}
+  - {id: 14, x_cm: 25, y_cm: 6}
+  - {id: 15, x_cm: 25, y_cm: 12}
+  - {id: 16, x_cm: 30, y_cm: -12}
+  - {id: 17, x_cm: 30, y_cm: -6}
+  - {id: 18, x_cm: 30, y_cm: 0}
+  - {id: 19, x_cm: 30, y_cm: 6}
+  - {id: 20, x_cm: 30, y_cm: 12}

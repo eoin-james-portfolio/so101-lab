@@ -1073,11 +1073,17 @@ name = "learning-loop"
 version = "0.1.0"
 source = { editable = "projects/learning-loop" }
 dependencies = [
+    { name = "act-policy" },
+    { name = "pyyaml" },
     { name = "so101" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "so101", editable = "shared/so101" }]
+requires-dist = [
+    { name = "act-policy", editable = "projects/act-policy" },
+    { name = "pyyaml" },
+    { name = "so101", editable = "shared/so101" },
+]
 
 [[package]]
 name = "lerobot"
