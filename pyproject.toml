@@ -21,7 +21,7 @@ dev = [
 
 [tool.pytest.ini_options]
 addopts = "-q --import-mode=importlib"
-testpaths = ["shared", "projects"]
+testpaths = ["shared", "projects", "scripts"]
 norecursedirs = ["_template", ".*", "__pycache__"]
 
 [tool.ruff]

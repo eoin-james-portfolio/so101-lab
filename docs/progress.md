@@ -2,6 +2,15 @@
 
 Newest first. One entry per merged task or chunk.
 
+## 2026-12-17 · New projects start with one command
+
+`scripts/new-project.py` copies the template, renames it, adds the project's
+src to coverage and a row to `projects/README.md`. CLAUDE.md now follows the
+repo standard (29 lines, overflow in `docs/working-rules.md`), and
+`.claude/settings.json` asks before any command that moves the arm or starts
+a paid AWS job. The local venv had script paths from the repo's old folder,
+which broke `uv run pytest`; `uv sync --reinstall` fixed it.
+
 ## 2026-10-26 · A training plan that works with no GPU quota
 
 Every AWS GPU quota is 0, so the 100k-step cloud run (#80) cannot start.

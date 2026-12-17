@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff check:*)",
+      "Bash(uv run ruff format --check:*)",
+      "Bash(uv run ty check:*)"
+    ],
+    "ask": [
+      "Bash(uv run so101-teleop:*)",
+      "Bash(so101-teleop:*)",
+      "Bash(uv run so101-record:*)",
+      "Bash(so101-record:*)",
+      "Bash(uv run so101-eval:*)",
+      "Bash(so101-eval:*)",
+      "Bash(uv run so101-calibrate:*)",
+      "Bash(so101-calibrate:*)",
+      "Bash(uv run so101-setup-motors:*)",
+      "Bash(so101-setup-motors:*)",
+      "Bash(uv run lerobot-teleoperate:*)",
+      "Bash(lerobot-teleoperate:*)",
+      "Bash(uv run lerobot-record:*)",
+      "Bash(lerobot-record:*)",
+      "Bash(uv run lerobot-rollout:*)",
+      "Bash(lerobot-rollout:*)",
+      "Bash(uv run lerobot-calibrate:*)",
+      "Bash(lerobot-calibrate:*)",
+      "Bash(uv run lerobot-setup-motors:*)",
+      "Bash(lerobot-setup-motors:*)",
+      "Bash(uv run lerobot-replay:*)",
+      "Bash(lerobot-replay:*)",
+      "Bash(aws sagemaker create-training-job:*)",
+      "Bash(aws ec2 run-instances:*)",
+      "Bash(aws batch submit-job:*)"
+    ]
+  },
+  "enabledPlugins": {}
+}

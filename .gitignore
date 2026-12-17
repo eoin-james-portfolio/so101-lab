@@ -46,3 +46,6 @@ lerobot_cache/
 .claude/*.log
 .claude/*.jsonl
 .coverage
+
+# Personal Claude notes
+CLAUDE.local.md
